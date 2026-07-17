@@ -1,0 +1,14 @@
+# この開発環境は Linux コンテナ内で動くため、全テキストファイルを LF に統一する。
+# Windows チェックアウト時の CRLF 変換が .envrc / devenv.nix / シェルスクリプト等を
+# 壊すのを防ぐ(混在チーム向けの必須設定)。
+* text=auto eol=lf
+
+# バイナリは変換対象外
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary

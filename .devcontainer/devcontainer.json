@@ -1,45 +1,35 @@
 {
     "name": "${localWorkspaceFolderBasename}",
     "build": {
-        "dockerfile": "Dockerfile"
+        "dockerfile": "Dockerfile",
+        "context": ".."
     },
     "runArgs": [
-        "--name", "${localWorkspaceFolderBasename}-${localEnv:USER}",
-        "--platform=linux/amd64"
+        "--name",
+        "${localWorkspaceFolderBasename}-${localEnv:USER}",
+        "--platform=linux/amd64",
+        "--rm"
     ],
+    "remoteUser": "vscode",
     "mounts": [
         "source=${localWorkspaceFolderBasename}-${localEnv:USER}-gcloud,target=/home/vscode/.config/gcloud,type=volume,consistency=cached",
-        "source=${localWorkspaceFolderBasename}-${localEnv:USER}-gemini-cli,target=/home/vscode/.gemini,type=volume,consistency=cached",
-        "source=${localWorkspaceFolderBasename}-${localEnv:USER}-claude,target=/home/vscode/.claude,type=volume,consistency=cached",
-        "source=${localWorkspaceFolderBasename}-${localEnv:USER}-nix,target=/home/vscode/.nix,type=volume,consistency=cached"
+        "source=${localWorkspaceFolderBasename}-${localEnv:USER}-claude,target=/home/vscode/.claude,type=volume,consistency=cached"
     ],
-    "features": {
-        "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
-            "moby": false
-        }
-    },
-    "postCreateCommand": "bash .devcontainer/post-create.sh",
+    "updateRemoteUserUID": true,
+    "postStartCommand": "sudo sh -c 'pgrep -x nix-daemon >/dev/null || nohup /nix/var/nix/profiles/default/bin/nix-daemon >/var/log/nix-daemon.log 2>&1 &'",
+    "postCreateCommand": "sudo chown -R vscode: /home/vscode/.config/gcloud /home/vscode/.claude && direnv allow",
+    "features": {},
     "customizations": {
         "vscode": {
             "extensions": [
-                "ms-python.python",
-                "ms-python.vscode-pylance",
-                "HashiCorp.terraform",
-                "HashiCorp.HCL",
-                "ms-azuretools.vscode-containers",
-                "anthropic.claude-code",
                 "bierner.markdown-preview-github-styles",
                 "bierner.markdown-mermaid",
-                "EditorConfig.EditorConfig",
-                "jnoortheen.nix-ide"
+                "EditorConfig.EditorConfig"
             ],
             "settings": {
-                "direnv.restart.automatic": true,
                 "terminal.integrated.gpuAcceleration": "off",
                 "terminal.integrated.unicodeVersion": "11",
-                "terminal.integrated.detectLocale": "off",
-                "terminal.integrated.defaultProfile.linux": "zsh",
-                "terminal.integrated.hideOnStartup": "always"
+                "terminal.integrated.detectLocale": "off"
             }
         }
     }

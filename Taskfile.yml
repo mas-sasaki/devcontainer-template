@@ -1,0 +1,7 @@
+version: "3"
+
+tasks:
+  default:
+    desc: 利用可能な task 一覧を表示
+    cmds:
+      - task --list

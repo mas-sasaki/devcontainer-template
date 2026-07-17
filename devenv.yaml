@@ -1,0 +1,6 @@
+inputs:
+  nixpkgs:
+    url: github:cachix/devenv-nixpkgs/rolling
+
+# claude-code / google-cloud-sdk は unfree のため許可が必須
+allowUnfree: true
