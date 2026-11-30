@@ -82,6 +82,33 @@ cp "$T/docs/dev-environment.md" docs/
 
 そのあと「入っているもの」の表の「プロジェクトごとの調整」に沿って、`devenv.nix` と `devenv-update-check.sh` の `PKGS` を揃える。
 
+## 導入後にプロジェクトごとにやること
+
+コピーしただけでは、テンプレートの既定のツール(Python・Node.js・gcloud・OpenTofu など)が全部入った状態になる。次を上から順に確認して、プロジェクトに合わせる。
+
+### 必ずやること
+
+- [ ] **`devenv.nix` のツールを絞る・足す**: 使っていない言語・ツールは消し、プロジェクトで使うものを足す(Go なら `languages.go`、Terraform を使わないなら `opentofu` / `terragrunt` と `scripts.terraform`・`env` の `TG_TF_PATH` / `TERRAGRUNT_TFPATH` をまとめて消す)。
+- [ ] **言語のバージョンを合わせる**: CI や本番と同じバージョンにする(例: `languages.python.version = "3.13";`、Node.js は `pkgs.nodejs_22` などを選ぶ)。Python は uv を使うので `.python-version` も揃える。
+- [ ] **`devenv-update-check.sh` の `PKGS` を `devenv.nix` と揃える**: 消したツールを外し、足したツールを入れる(nixpkgs の属性名で書く)。揃っていないと、アップデートの知らせが出ない、または使っていないツールの知らせが出る。
+- [ ] **`devcontainer.json` のボリュームを整理する**: gcloud や Codex を使わないなら、`mounts` の該当行を消す。**消したら `postCreateCommand` の `chown` からも同じパスを消す**(残すと存在しないパスで起動時に失敗する)。
+- [ ] **`.gitignore` / `.gitattributes` をマージする**: 既存の内容は残し、テンプレートの devenv・`.claude` まわりの行と `* text=auto eol=lf` を足す。
+- [ ] **コンテナで開いて動作を確認する**: Reopen in Container → `direnv status` で devenv が読み込まれていること、プロジェクトのテスト・ビルドが通ることを確認する。
+- [ ] **`devenv.lock` をコミットする**: `devenv.nix` を変えると lock も変わることがある。lock は必ず git で管理する(全員が同じバージョンになる)。
+
+### プロジェクトに応じてやること
+
+- [ ] **`CLAUDE.md` を作る**: Claude Code で `/init` を実行し、プロジェクトの構成・テストの実行方法・守ってほしいルール(触ってはいけないディレクトリ、レビューの手順など)を書く。
+- [ ] **`.claude/settings.json` に禁止項目を足す**: プロジェクト固有の秘密情報の置き場所(例: `Read(./secrets/**)`)、本番に影響するコマンド(デプロイ・DB 操作など)を `deny` に追加する。
+- [ ] **VS Code 拡張を足す**: `devcontainer.json` の `customizations.vscode.extensions` に、言語の拡張(Python、ESLint、Terraform など)を追加する。
+- [ ] **ポートを開ける**: Web アプリやローカルサーバーを動かすなら、`devcontainer.json` に `"forwardPorts": [8000]` などを追加する。
+- [ ] **Google Cloud の既定のプロジェクトを決める**: コンテナの中で `gcloud config set project <開発用プロジェクト>` を実行する。gcloud の認証はリポジトリ(フォルダ名)ごとのボリュームに保存されるので、プロジェクトごとにログインが必要。
+- [ ] **環境変数の雛形を用意する**: 秘密情報を `.env` で扱うなら、値を入れない `.env.example` をコミットし、`.env` 自体は `.gitignore` に入っていることを確認する(`.claude/settings.json` で Claude からも読めないようにしてある)。
+- [ ] **`Taskfile.yml` にタスクを足す**: `test` / `lint` / `run` など、よく使うコマンドを `task` で呼べるようにする。
+- [ ] **古いツール管理を片付ける**: `.tool-versions`(asdf)、`.nvmrc`、pyenv の設定など、別の方法でバージョンを管理していたファイルがあれば、`devenv.nix` に寄せて削除するか、バージョンを揃える。
+- [ ] **CI のバージョンを揃える**: CI は Dev Container を使わないことが多い。CI で使う言語・ツールのバージョンを `devenv.nix` と揃える。
+- [ ] **プロジェクトの README に起動手順を書く**: 「VS Code で開いて Reopen in Container」「初回ログイン」の手順を、チームの人向けに1段落で書いておく。
+
 ## 初回起動
 
 1. VS Code でリポジトリを開き、**Dev Containers: Reopen in Container** を実行する。初回はイメージのビルドと Nix のダウンロードで時間がかかる。
