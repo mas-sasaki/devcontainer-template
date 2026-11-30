@@ -67,12 +67,12 @@ Dev Container (Docker)        … OS・ユーザー・ネットワークの土�
 { pkgs, ... }:
 {
   packages = [
-    # 共通コア
-    pkgs.gh pkgs.git pkgs.jq pkgs.go-task
+    # 全プロジェクト共通の標準構成(消さない)
+    pkgs.gh pkgs.git pkgs.jq pkgs.duckdb pkgs.go-task
+    pkgs.opentofu pkgs.terragrunt pkgs.google-cloud-sdk
     (pkgs.claude-code.overrideAttrs (_: { doInstallCheck = false; }))
     pkgs.codex
-    # プロジェクトに応じて選ぶ
-    pkgs.duckdb pkgs.google-cloud-sdk pkgs.opentofu pkgs.terragrunt
+    # プロジェクト固有のツールはここに追記する
   ];
   scripts.terraform.exec = ''exec tofu "$@"'';
   languages.javascript = { enable = true; package = pkgs.nodejs_22; };

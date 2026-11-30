@@ -2,15 +2,18 @@
 
 {
   # 開発シェルで利用可能にするツール群。
-  # 共通コア(gh/git/jq/task/コーディングエージェント)は残し、言語・クラウド・IaC は
-  # プロジェクトに合わせて足し引きする(使わないものは消してよい)。
-  # 変更したら .devcontainer/devenv-update-check.sh の PKGS も同じ内容に揃えること。
+  # ここに並べたものは全プロジェクト共通の標準構成(インフラは Google Cloud +
+  # OpenTofu/terragrunt で揃える)なので消さない。プロジェクト固有のツールは
+  # 末尾に追記する。追記したら .devcontainer/devenv-update-check.sh の PKGS にも足すこと。
   packages = [
-    # --- 共通コア -------------------------------------------------------------
     pkgs.gh                 # GitHub CLI
     pkgs.git                # devenv 側で明示的にピン留め (base image のとバージョンを揃える)
     pkgs.jq                 # JSON クエリ
+    pkgs.duckdb             # 軽量分析 DB
     pkgs.go-task            # `task` バイナリ (Taskfile)
+    pkgs.opentofu           # `tofu` (terraform の置換)
+    pkgs.terragrunt
+    pkgs.google-cloud-sdk   # gcloud
     # claude-code は nixpkgs の versionCheckPhase が `claude --version` の
     # 出力照合に失敗するため installCheck をスキップする (2025-11 頃から発生)。
     (pkgs.claude-code.overrideAttrs (_: { doInstallCheck = false; }))
@@ -21,17 +24,12 @@
     # `(pkgs.codex.overrideAttrs (_: { doInstallCheck = false; }))` へ差し替える。
     pkgs.codex
 
-    # --- プロジェクトに応じて選ぶ ------------------------------------------------
-    pkgs.duckdb             # 軽量分析 DB
-    pkgs.google-cloud-sdk   # gcloud (Google Cloud を使う場合)
-    pkgs.opentofu           # `tofu` (terraform の置換。IaC を使う場合)
-    pkgs.terragrunt         # (terragrunt を使う場合。下の scripts.terraform / env とセット)
+    # --- プロジェクト固有のツールはここに追記する ---------------------------------
   ];
 
   # terragrunt は既定で `terraform` バイナリを exec する。OpenTofu の `tofu` を
   # `terraform` として見せるシムを用意する (env var 方式より堅牢で、直接
   # `terraform` を叩く CLI/スクリプトも透過的に tofu に流せる)。
-  # IaC を使わないプロジェクトでは opentofu / terragrunt と一緒に消してよい。
   scripts.terraform.exec = ''
     exec tofu "$@"
   '';
