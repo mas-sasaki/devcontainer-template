@@ -1,13 +1,103 @@
-# backlog-mcp
+# devcontainer-template
 
-Backlog 向け MCP サーバーの雛形。
+VS Code の Dev Container で、Nix(devenv)+ direnv のツールチェーンと Claude Code / Codex CLI をそのまま使える開発環境のテンプレート。各プロジェクトのリポジトリへファイルをコピーし、プロジェクトに合わせて調整して使う。
 
-## 開発環境の起動
+```
+Dev Container (Docker)   … OS・ユーザー・ボリュームの土台(使い捨て)
+  └─ Nix + devenv        … 言語ランタイム / CLI ツールを devenv.lock で固定
+       └─ direnv         … ディレクトリに入ると devenv 環境を自動で読み込む
+```
 
-このディレクトリ (`mcps/backlog/`) を VS Code で開き、
-コマンドパレットから **Reopen in Container** を実行してください。
-DevContainer が Nix + devenv + direnv を含む環境で立ち上がり、
-Python (uv) / gcloud / terragrunt などが使える状態になります。
+構成の詳しい理由と設計判断は [docs/dev-environment.md](docs/dev-environment.md) を参照。
 
-ローカルに devenv + direnv が入っている場合は、代わりに
-`direnv allow` を実行するだけで同じ devenv シェルに入れます。
+## 入っているもの
+
+| ファイル | 役割 | プロジェクトごとの調整 |
+| --- | --- | --- |
+| `.devcontainer/Dockerfile` | Nix・devenv・direnv・starship の土台。ビルド時に devenv をウォームアップ | 基本そのまま |
+| `.devcontainer/devcontainer.json` | コンテナ使い捨て(`--rm`)。gcloud / Claude / Codex の認証だけボリュームに残す | VS Code 拡張、不要なボリュームの削除 |
+| `.devcontainer/devenv-update-check.sh` | ツールの新しいリリースをシェル入室時に知らせる | `PKGS` を `devenv.nix` と揃える |
+| `.devcontainer/devcontainers-fixed.zsh-theme` | ターミナルの折り返しずれの修正 | そのまま |
+| `devenv.nix` | ツールと言語の定義(ここを編集して環境を育てる) | **必ず調整**(使う言語・クラウド・IaC) |
+| `devenv.yaml` / `devenv.lock` | nixpkgs の入力と、バージョンの固定 | lock は `devenv update` で更新 |
+| `.envrc` | `use devenv`(direnv の自動読み込み) | そのまま |
+| `.claude/settings.json` | Claude Code に秘密情報の読み取りや危険なコマンドを禁止する | 必要に応じて禁止項目を追加 |
+| `.gitattributes` | 改行を LF に統一(`.envrc` やシェルスクリプトの破損を防ぐ) | 既存があればマージ |
+| `.gitignore` | devenv の生成物、`.claude/*`(settings.json 以外)など | 既存があればマージ |
+| `Taskfile.yml` | `task` の雛形 | プロジェクトのタスクを追加 |
+| `docs/dev-environment.md` | 構成の説明と設計判断 | そのまま |
+
+`devenv.nix` の既定のツール:
+
+- 共通コア: gh、git、jq、go-task、Claude Code、Codex CLI
+- プロジェクトに応じて選ぶ: duckdb、gcloud、OpenTofu、terragrunt
+- 言語: Python(uv)、Node.js 22
+
+## プロジェクトへの導入
+
+### 方法 1: Claude Code に任せる
+
+プロジェクトのリポジトリで Claude Code を起動し、次のプロンプトを貼る。Claude がテンプレートを取り込み、プロジェクトに合わせて調整して、変更内容を報告する(コミットはしない)。
+
+```text
+このリポジトリに、https://github.com/mas-sasaki/devcontainer-template の開発環境(Dev Container + Nix/devenv + direnv)を導入し、このプロジェクトに合わせて調整してください。
+
+## 進め方
+1. テンプレートを一時ディレクトリに clone し、README.md と docs/dev-environment.md を読んで構成を理解してください。
+2. このリポジトリを調べ、使っている言語・パッケージ管理・クラウド・IaC・タスクランナーを一覧にしてください(pyproject.toml、package.json、go.mod、*.tf、Taskfile.yml、Makefile、CI の設定など)。調べた結果を報告し、次に進んでよいか私に確認してください。
+3. 次のファイルをテンプレートからコピーしてください。すでにあるファイルは上書きせず、差分を見せて、どうマージするか提案してください。
+   - .devcontainer/(Dockerfile、devcontainer.json、devenv-update-check.sh、devcontainers-fixed.zsh-theme)
+   - devenv.nix、devenv.yaml、devenv.lock、.envrc
+   - .claude/settings.json、docs/dev-environment.md
+   - .gitattributes、.gitignore(既存がある場合は必要な行だけ追記)
+4. このプロジェクトに合わせて調整してください。
+   - devenv.nix: 使っていない言語・ツールを消し、必要なものを足す(OpenTofu/terragrunt を消す場合は scripts.terraform と env の TG_TF_PATH / TERRAGRUNT_TFPATH も消す)。
+   - .devcontainer/devenv-update-check.sh: PKGS を devenv.nix の packages / languages と同じ内容にする。
+   - .devcontainer/devcontainer.json: 使わないもののボリューム(gcloud など)を消し、プロジェクトで使う VS Code 拡張を足す。
+   - .gitignore: このプロジェクトの言語・ツールの生成物を足す。
+5. 変更したファイルと、それぞれ何を変えたかを一覧で報告してください。
+
+## 守ること
+- コミット・push はしないでください。
+- .env など秘密情報のファイルは読まないでください。
+- Dockerfile の Nix の設定(sandbox = false、filter-syscalls = false、trusted-users など)は Apple Silicon で動かすために必要なので変えないでください。
+```
+
+導入後は VS Code で **Dev Containers: Reopen in Container** を実行し、コンテナの中で動作を確認する(下の「初回起動」)。
+
+### 方法 2: 手でコピーする
+
+```bash
+git clone --depth 1 https://github.com/mas-sasaki/devcontainer-template.git /tmp/devcontainer-template
+T=/tmp/devcontainer-template
+
+cd <プロジェクトのリポジトリ>
+mkdir -p .claude docs
+cp -R "$T/.devcontainer" .
+cp "$T/.envrc" "$T/devenv.nix" "$T/devenv.yaml" "$T/devenv.lock" .
+cp "$T/.claude/settings.json" .claude/
+cp "$T/docs/dev-environment.md" docs/
+# .gitattributes / .gitignore / Taskfile.yml は、既存があれば上書きせずに中身をマージする
+```
+
+そのあと「入っているもの」の表の「プロジェクトごとの調整」に沿って、`devenv.nix` と `devenv-update-check.sh` の `PKGS` を揃える。
+
+## 初回起動
+
+1. VS Code でリポジトリを開き、**Dev Containers: Reopen in Container** を実行する。初回はイメージのビルドと Nix のダウンロードで時間がかかる。
+2. コンテナの中のターミナルで `claude` を起動してログインする(ログイン情報はボリュームに残るので、コンテナを作り直しても消えない)。
+3. 必要に応じて、**VS Code のターミナルで**次を実行する。
+   ```bash
+   gh auth login && gh auth setup-git     # GitHub(コンテナからの git push にも必要)
+   gcloud auth login                      # Google Cloud(gcloud コマンド用)
+   gcloud auth application-default login  # Google Cloud(terraform / SDK 用)
+   ```
+
+> Claude Code の画面で `! gcloud auth login` のように実行すると、確認コードの入力を受け付けられずに止まる(`EOFError`)。ブラウザでのログインが要るコマンドは VS Code のターミナルで実行する。
+
+## 運用のポイント
+
+- **ツールを増やす**: `devenv.nix` の `packages` に追記し、`devenv-update-check.sh` の `PKGS` にも同じ名前を足す。`direnv reload` で反映される。
+- **バージョンを上げる**: `devenv update` で `devenv.lock` を更新してコミットする。新しいリリースが出るとシェル入室時に知らせが出る(`DEVENV_UPDATE_CHECK=off` で止められる)。
+- **コンテナは使い捨て**: 残るのはリポジトリの中身と、gcloud・Claude・Codex の認証(ボリューム)だけ。ホームディレクトリに入れたものは作り直すと消える。
+- **テンプレートの更新を取り込む**: 各プロジェクトはコピーを持つので、テンプレート側が更新されたら差分を見て必要な部分だけ取り込む(Claude に「devcontainer-template の最新版との差分を見て、取り込むべき変更を提案して」と頼むとよい)。

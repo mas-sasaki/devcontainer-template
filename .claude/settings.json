@@ -1,0 +1,22 @@
+{
+    "permissions": {
+        "deny": [
+            "Read(.env*)",
+            "Read(.env*)",
+            "Read(**/.env*)",
+            "Read(**/*.p12)",
+            "Read(~/.ssh/**)",
+            "Read(~/.aws/**)",
+            "Read(~/.config/gcloud/**)",
+            "Read(~/.gemini/**)",
+            "Bash(curl *)",
+            "Bash(wget *)",
+            "Bash(sudo *)",
+            "Bash(git push --force *)",
+            "Bash(git push -f *)",
+            "Bash(cat .env*)",
+            "Bash(printenv)",
+            "Bash(env)"
+        ]
+    }
+}

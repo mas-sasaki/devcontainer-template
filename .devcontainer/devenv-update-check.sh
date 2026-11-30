@@ -21,7 +21,10 @@ set -uo pipefail
 [ "${DEVENV_UPDATE_CHECK:-}" = "off" ] && exit 0
 
 # nixpkgs 属性名(devenv.nix の packages / languages と同期させること)
-PKGS=(gh git jq duckdb go-task opentofu terragrunt google-cloud-sdk claude-code python3 uv)
+# cacert は devenv.nix から pkgs.* 直接参照されない推移依存のため、自動抽出には
+# 乗らない。TLS ルート証明書バンドルであり CA 侵害対応上重要なため明示的に監視対象
+# に加えている(2026-10 eMudhra/emSign ルート CA 侵害対応時に追加)。
+PKGS=(gh git jq duckdb go-task opentofu terragrunt google-cloud-sdk claude-code codex nodejs_22 python3 uv cacert)
 
 SYSTEM="x86_64-linux"
 ROOT="${DEVENV_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
